@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Калькулятор</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .calculator {
+            width: 100%;
+            max-width: 400px;
+            background-color: #000000;
+            border-radius: 40px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        /* История сверху */
+        .calculator__history-top {
+            padding: 5px 15px;
+            margin-bottom: 5px;
+            text-align: right;
+            color: #8e8e93;
+            font-size: 18px;
+            font-family: monospace;
+            min-height: 25px;
+            white-space: nowrap;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        .calculator__history-top::-webkit-scrollbar {
+            display: none;
+        }
+
+        .calculator__display {
+            min-height: 120px;
+            padding: 10px 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: flex-end;
+            background-color: #000000;
+            color: #ffffff;
+            border-radius: 20px;
+            word-break: keep-all;
+            white-space: nowrap;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scrollbar-width: thin;
+            scrollbar-color: #ff9f0a #333333;
+        }
+
+        .calculator__display::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        .calculator__display::-webkit-scrollbar-track {
+            background: #333333;
+            border-radius: 2px;
+        }
+
+        .calculator__display::-webkit-scrollbar-thumb {
+            background: #ff9f0a;
+            border-radius: 2px;
+        }
+
+        /* Полоска с мягкими треугольными краями */
+        .calculator__separator {
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, 
+                transparent 0%, 
+                #a5a5a5 20%, 
+                #a5a5a5 80%, 
+                transparent 100%);
+            margin: 10px 0 15px 0;
+        }
+
+        .calculator__history {
+            font-size: 20px;
+            color: #8e8e93;
+            margin-bottom: 5px;
+            min-height: 25px;
+            font-family: monospace;
+            white-space: nowrap;
+            overflow-x: auto;
+            overflow-y: hidden;
+            max-width: 100%;
+            scrollbar-width: thin;
+            scrollbar-color: #ff9f0a #333333;
+        }
+
+        .calculator__history::-webkit-scrollbar {
+            height: 3px;
+        }
+
+        .calculator__history::-webkit-scrollbar-track {
+            background: #333333;
+            border-radius: 2px;
+        }
+
+        .calculator__history::-webkit-scrollbar-thumb {
+            background: #ff9f0a;
+            border-radius: 2px;
+        }
+
+        /* Текущее число с плавным изменением размера */
+        .calculator__current {
+            font-weight: 300;
+            line-height: 1.2;
+            font-family: monospace;
+            white-space: nowrap;
+            letter-spacing: 1px;
+            transition: font-size 0.15s ease; /* Плавная анимация */
+        }
+
+        .calculator__buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            padding: 5px;
+            margin-top: 5px;
+        }
+
+        .calculator__button {
+            border: none;
+            border-radius: 50%;
+            width: 75px;
+            height: 75px;
+            font-size: 30px;
+            font-weight: 400;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.1s ease;
+        }
+
+        /* Блик на кнопках при наведении */
+        .calculator__button::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.3) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+
+        .calculator__button:hover::after {
+            opacity: 1;
+        }
+
+        /* Эффект нажатия */
+        .calculator__button:active {
+            transform: scale(0.95);
+        }
+
+        .calculator__button--number {
+            background-color: #333333;
+            color: #ffffff;
+        }
+
+        .calculator__button--operator {
+            background-color: #ff9f0a;
+            color: #ffffff;
+        }
+
+        .calculator__button--function {
+            background-color: #a5a5a5;
+            color: #000000;
+        }
+
+        .calculator__button--equals {
+            background-color: #ff9f0a;
+            color: #ffffff;
+        }
+
+        .calculator__button--zero {
+            grid-column: span 2;
+            width: 100%;
+            border-radius: 40px;
+            background-color: #333333;
+        }
+
+        @media (max-width: 450px) {
+            .calculator {
+                max-width: 380px;
+            }
+            
+            .calculator__button {
+                width: 70px;
+                height: 70px;
+                font-size: 28px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .calculator {
+                max-width: 350px;
+            }
+            
+            .calculator__button {
+                width: 65px;
+                height: 65px;
+                font-size: 26px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <!-- История сверху -->
+        <div class="calculator__history-top" id="history-top"></div>
+        
+        <!-- Дисплей -->
+        <div class="calculator__display">
+            <div class="calculator__history" id="history"></div>
+            <div class="calculator__current" id="current">0</div>
+        </div>
+
+        <!-- Серая разделительная полоска с мягкими краями -->
+        <div class="calculator__separator"></div>
+
+        <!-- Кнопки -->
+        <div class="calculator__buttons">
+            <button class="calculator__button calculator__button--function" data-action="clear">C</button>
+            <button class="calculator__button calculator__button--function" data-action="toggle-sign">+/-</button>
+            <button class="calculator__button calculator__button--function" data-action="percentage">%</button>
+            <button class="calculator__button calculator__button--operator" data-action="operator" data-operator="/">÷</button>
+
+            <button class="calculator__button calculator__button--number" data-action="number" data-value="7">7</button>
+            <button class="calculator__button calculator__button--number" data-action="number" data-value="8">8</button>
+            <button class="calculator__button calculator__button--number" data-action="number" data-value="9">9</button>
+            <button class="calculator__button calculator__button--operator" data-action="operator" data-operator="*">×</button>
+
+            <button class="calculator__button calculator__button--number" data-action="number" data-value="4">4</button>
+            <button class="calculator__button calculator__button--number" data-action="number" data-value="5">5</button>
+            <button class="calculator__button calculator__button--number" data-action="number" data-value="6">6</button>
+            <button class="calculator__button calculator__button--operator" data-action="operator" data-operator="-">−</button>
+
+            <button class="calculator__button calculator__button--number" data-action="number" data-value="1">1</button>
+            <button class="calculator__button calculator__button--number" data-action="number" data-value="2">2</button>
+            <button class="calculator__button calculator__button--number" data-action="number" data-value="3">3</button>
+            <button class="calculator__button calculator__button--operator" data-action="operator" data-operator="+">+</button>
+
+            <button class="calculator__button calculator__button--number calculator__button--zero" data-action="number" data-value="0">0</button>
+            <button class="calculator__button calculator__button--number" data-action="decimal" data-value=".">,</button>
+            <button class="calculator__button calculator__button--equals" data-action="calculate">=</button>
+        </div>
+    </div>
+
+    <script>
+        class Calculator {
+            #history = '';
+            #current = '0';
+            #lastResult = null;
+            #newNumberExpected = false;
+            #maxLength = 12; // Максимум 12 цифр (без точки и минуса)
+
+            constructor() {
+                this.display = {
+                    historyTop: document.getElementById('history-top'),
+                    history: document.getElementById('history'),
+                    current: document.getElementById('current')
+                };
+                
+                this.#initializeEventListeners();
+                this.#updateDisplay();
+            }
+
+            #initializeEventListeners() {
+                document.querySelectorAll('.calculator__button').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        const action = e.currentTarget.dataset.action;
+                        const value = e.currentTarget.dataset.value;
+                        const operator = e.currentTarget.dataset.operator;
+
+                        const actionHandlers = {
+                            'number': () => this.#handleNumber(value),
+                            'operator': () => this.#handleOperator(operator),
+                            'decimal': () => this.#handleDecimal(),
+                            'clear': () => this.#handleClear(),
+                            'toggle-sign': () => this.#handleToggleSign(),
+                            'percentage': () => this.#handlePercentage(),
+                            'calculate': () => this.#handleCalculate()
+                        };
+
+                        if (actionHandlers[action]) {
+                            actionHandlers[action]();
+                        }
+                    });
+                });
+
+                document.addEventListener('keydown', (e) => this.#handleKeyboard(e));
+            }
+
+            // Добавление пробелов между цифрами
+            #addSpacesToNumber(number) {
+                if (typeof number !== 'string') number = number.toString();
+                
+                if (number === 'Ошибка' || number === '0' || number === '') return number;
+                
+                if (isNaN(parseFloat(number)) || !isFinite(number)) return number;
+                
+                let [integerPart, decimalPart] = number.split('.');
+                
+                integerPart = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+                
+                return decimalPart ? `${integerPart}.${decimalPart}` : integerPart;
+            }
+
+            // Плавная настройка размера шрифта в зависимости от длины
+            #adjustFontSize(rawNumber) {
+                const element = this.display.current;
+                // Убираем минус и точку из подсчета длины для более точной шкалы? Будем считать все символы.
+                // Но минус и точка занимают место, поэтому включим их.
+                const length = rawNumber.length;
+                
+                // Максимальный шрифт для коротких чисел, минимальный для длинных
+                const maxFont = 60;
+                const minFont = 28;
+                
+                // Плавно уменьшаем от maxFont до minFont при длине от 1 до 15 (максимум с точкой и минусом)
+                let fontSize;
+                if (length <= 6) {
+                    fontSize = maxFont;
+                } else if (length >= 15) {
+                    fontSize = minFont;
+                } else {
+                    // Интерполяция: от длины 6 (maxFont) до 15 (minFont)
+                    const progress = (length - 6) / (15 - 6); // от 0 до 1
+                    fontSize = maxFont - progress * (maxFont - minFont);
+                }
+                
+                element.style.fontSize = `${Math.round(fontSize)}px`;
+            }
+
+            // Проверка, не превысит ли длина лимит (с учетом возможного минуса и точки)
+            #wouldExceedLimit(newValue) {
+                // Убираем пробелы и считаем длину без них
+                const clean = newValue.replace(/\s/g, '');
+                // Отделяем целую часть, точку и минус
+                // Лимит только на цифры (без точки и минуса)
+                const digits = clean.replace(/[.-]/g, '');
+                return digits.length > this.#maxLength;
+            }
+
+            #handleNumber(value) {
+                if (this.#newNumberExpected) {
+                    this.#current = value;
+                    this.#newNumberExpected = false;
+                } else {
+                    const currentWithoutSpaces = this.#current.replace(/\s/g, '');
+                    let candidate = currentWithoutSpaces === '0' ? value : currentWithoutSpaces + value;
+                    
+                    if (!this.#wouldExceedLimit(candidate)) {
+                        this.#current = candidate;
+                    }
+                }
+                this.#updateDisplay();
+            }
+
+            #handleOperator(operator) {
+                if (this.#history && !this.#newNumberExpected) {
+                    this.#calculatePartial();
+                }
+                
+                if (this.#lastResult !== null) {
+                    this.#history = this.#lastResult.toString();
+                    this.#lastResult = null;
+                }
+
+                const currentWithoutSpaces = this.#current.replace(/\s/g, '');
+                
+                const lastChar = this.#history.slice(-1);
+                if (this.#history && lastChar.match(/[+\-*/]/)) {
+                    this.#history = this.#history.slice(0, -1);
+                }
+
+                this.#history += currentWithoutSpaces + operator;
+                this.#newNumberExpected = true;
+                this.#updateDisplay();
+            }
+
+            #handleDecimal() {
+                if (this.#newNumberExpected) {
+                    this.#current = '0.';
+                    this.#newNumberExpected = false;
+                } else {
+                    const currentWithoutSpaces = this.#current.replace(/\s/g, '');
+                    if (!currentWithoutSpaces.includes('.')) {
+                        let candidate = currentWithoutSpaces + '.';
+                        if (!this.#wouldExceedLimit(candidate)) {
+                            this.#current = candidate;
+                        }
+                    }
+                }
+                this.#updateDisplay();
+            }
+
+            #handleClear() {
+                this.#history = '';
+                this.#current = '0';
+                this.#lastResult = null;
+                this.#newNumberExpected = false;
+                this.#updateDisplay();
+            }
+
+            #handleToggleSign() {
+                const currentWithoutSpaces = this.#current.replace(/\s/g, '');
+                if (currentWithoutSpaces !== '0' && currentWithoutSpaces !== '0.') {
+                    let candidate = (parseFloat(currentWithoutSpaces) * -1).toString();
+                    if (!this.#wouldExceedLimit(candidate)) {
+                        this.#current = candidate;
+                    }
+                }
+                this.#updateDisplay();
+            }
+
+            #handlePercentage() {
+                const currentWithoutSpaces = this.#current.replace(/\s/g, '');
+                
+                if (this.#history) {
+                    const lastNumber = parseFloat(currentWithoutSpaces);
+                    const historyWithoutLast = this.#history.slice(0, -1);
+                    const lastOperator = this.#history.slice(-1);
+                    
+                    if (historyWithoutLast && lastOperator) {
+                        const baseNumber = this.#safeEvaluate(historyWithoutLast);
+                        if (baseNumber !== null && isFinite(baseNumber)) {
+                            let percentage;
+                            if (lastOperator === '+' || lastOperator === '-') {
+                                percentage = (baseNumber * lastNumber) / 100;
+                            } else {
+                                percentage = lastNumber / 100;
+                            }
+                            let candidate = percentage.toString();
+                            if (!this.#wouldExceedLimit(candidate)) {
+                                this.#current = candidate;
+                            }
+                        }
+                    }
+                } else {
+                    let candidate = (parseFloat(currentWithoutSpaces) / 100).toString();
+                    if (!this.#wouldExceedLimit(candidate)) {
+                        this.#current = candidate;
+                    }
+                }
+                this.#updateDisplay();
+            }
+
+            #handleCalculate() {
+                if (this.#history) {
+                    const currentWithoutSpaces = this.#current.replace(/\s/g, '');
+                    const expression = this.#history + currentWithoutSpaces;
+                    
+                    if (expression.includes('/0') && !expression.includes('/0.')) {
+                        this.#handleError('Ошибка');
+                        return;
+                    }
+                    
+                    const result = this.#safeEvaluate(expression);
+                    
+                    if (result !== null && isFinite(result)) {
+                        // Форматируем результат: если слишком много цифр, переводим в экспоненциальный формат
+                        let resultStr = result.toString();
+                        // Проверяем длину целой части
+                        let [intPart] = resultStr.split('.');
+                        if (intPart.length > this.#maxLength) {
+                            // Используем экспоненциальный формат с 6 знаками после запятой
+                            resultStr = result.toExponential(6);
+                        }
+                        
+                        this.#history = '';
+                        this.#current = resultStr;
+                        this.#lastResult = result;
+                        this.#newNumberExpected = true;
+                    } else {
+                        this.#handleError('Ошибка');
+                    }
+                    this.#updateDisplay();
+                }
+            }
+
+            #calculatePartial() {
+                if (this.#history) {
+                    const currentWithoutSpaces = this.#current.replace(/\s/g, '');
+                    const expression = this.#history + currentWithoutSpaces;
+                    const result = this.#safeEvaluate(expression);
+                    
+                    if (result !== null && isFinite(result)) {
+                        this.#lastResult = result;
+                        this.#history = result + this.#history.slice(-1);
+                    }
+                }
+            }
+
+            #safeEvaluate(expression) {
+                try {
+                    expression = expression.replace(/\s/g, '');
+                    
+                    if (!/^[0-9+\-*/.()]+$/.test(expression)) {
+                        return null;
+                    }
+
+                    expression = expression.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+                    
+                    const calculate = new Function(`return ${expression}`);
+                    const result = calculate();
+                    
+                    if (!isFinite(result) || isNaN(result)) {
+                        return null;
+                    }
+                    
+                    return Math.round(result * 1e10) / 1e10;
+                    
+                } catch (error) {
+                    return null;
+                }
+            }
+
+            #handleError(message) {
+                this.#current = message;
+                this.#history = '';
+                this.#lastResult = null;
+                this.#newNumberExpected = true;
+                
+                setTimeout(() => {
+                    if (this.#current === message) {
+                        this.#current = '0';
+                        this.#updateDisplay();
+                    }
+                }, 1000);
+                
+                this.#updateDisplay();
+            }
+
+            #updateDisplay() {
+                const currentWithoutSpaces = this.#current.replace(/\s/g, '');
+                
+                // Форматируем для отображения с пробелами
+                const formattedCurrent = this.#addSpacesToNumber(this.#current);
+                
+                this.display.historyTop.textContent = this.#history || ' ';
+                this.display.history.textContent = this.#history;
+                this.display.current.textContent = formattedCurrent;
+                
+                // Плавно подбираем размер шрифта
+                this.#adjustFontSize(currentWithoutSpaces);
+                
+                // Автопрокрутка в конец
+                setTimeout(() => {
+                    this.display.historyTop.scrollLeft = this.display.historyTop.scrollWidth;
+                    this.display.history.scrollLeft = this.display.history.scrollWidth;
+                    this.display.current.parentElement.scrollLeft = this.display.current.parentElement.scrollWidth;
+                }, 10);
+            }
+
+            #handleKeyboard(event) {
+                const key = event.key;
+                
+                if (key.match(/[0-9]/)) {
+                    event.preventDefault();
+                    this.#handleNumber(key);
+                } else if (key === '.') {
+                    event.preventDefault();
+                    this.#handleDecimal();
+                } else if (key === '+' || key === '-' || key === '*' || key === '/') {
+                    event.preventDefault();
+                    this.#handleOperator(key);
+                } else if (key === 'Enter' || key === '=') {
+                    event.preventDefault();
+                    this.#handleCalculate();
+                } else if (key === 'Escape') {
+                    event.preventDefault();
+                    this.#handleClear();
+                } else if (key === 'Backspace') {
+                    event.preventDefault();
+                    this.#handleBackspace();
+                }
+            }
+
+            #handleBackspace() {
+                const currentWithoutSpaces = this.#current.replace(/\s/g, '');
+                if (currentWithoutSpaces.length > 1) {
+                    this.#current = currentWithoutSpaces.slice(0, -1);
+                } else {
+                    this.#current = '0';
+                }
+                this.#updateDisplay();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            new Calculator();
+        });
+    </script>
+</body>
+</html>
